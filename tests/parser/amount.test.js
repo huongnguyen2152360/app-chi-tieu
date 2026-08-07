@@ -53,3 +53,11 @@ describe('parseAmount — vị trí khớp', () => {
     expect('35k trà sữa'.slice(r.start, r.end)).toBe('35k');
   });
 });
+
+describe('parseAmount — không nhầm tr trong từ tiếng Việt', () => {
+  it('trà không bị đọc thành triệu', () => expect(value('mua 2 trà sữa 70k')).toBe(70000));
+  it('trứng không bị đọc thành triệu', () => expect(value('mua 5 trứng 15k')).toBe(15000));
+  it('trái cây không dấu không bị đọc thành triệu', () => expect(value('an 3 trai cay 20k')).toBe(20000));
+  it('trọ không bị đọc thành triệu', () => expect(value('45 trọ')).toBe(45000));
+  it('triệu viết đầy đủ vẫn nhận đúng', () => expect(value('thuê trọ 3 triệu')).toBe(3000000));
+});

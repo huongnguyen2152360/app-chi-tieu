@@ -3,7 +3,7 @@
 const MATCHERS = [
   // 1tr, 1tr2, 1tr25, 15 triệu, 15 trieu
   {
-    re: /(\d+)\s*(?:tr|triệu|trieu)\s*(\d+)?/i,
+    re: /(\d+)\s*(?:tr(?!\p{L})|triệu|trieu)\s*(\d+)?/iu,
     value: (m) => {
       const whole = Number(m[1]) * 1_000_000;
       if (!m[2]) return whole;
