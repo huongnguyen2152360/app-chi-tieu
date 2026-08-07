@@ -310,6 +310,14 @@ describe('parseAmount — số trần', () => {
   });
 });
 
+describe('parseAmount — không nhầm tr trong từ tiếng Việt', () => {
+  it('trà không bị đọc thành triệu', () => expect(value('mua 2 trà sữa 70k')).toBe(70000));
+  it('trứng không bị đọc thành triệu', () => expect(value('mua 5 trứng 15k')).toBe(15000));
+  it('trái cây không dấu không bị đọc thành triệu', () => expect(value('an 3 trai cay 20k')).toBe(20000));
+  it('trọ không bị đọc thành triệu', () => expect(value('45 trọ')).toBe(45000));
+  it('triệu viết đầy đủ vẫn nhận đúng', () => expect(value('thuê trọ 3 triệu')).toBe(3000000));
+});
+
 describe('parseAmount — không tìm thấy', () => {
   it('trả về null khi không có số', () => expect(parseAmount('cà phê')).toBeNull());
   it('trả về null với chuỗi rỗng', () => expect(parseAmount('')).toBeNull());
@@ -341,8 +349,11 @@ Expected: FAIL — không resolve được `../../src/parser/amount.js`
 // nên "1tr2" phải được thử trước "1" (số trần).
 const MATCHERS = [
   // 1tr, 1tr2, 1tr25, 15 triệu, 15 trieu
+  // Lookahead bắt buộc: "tr" chỉ là viết tắt của triệu khi phía sau KHÔNG phải
+  // chữ cái. Thiếu nó thì "mua 2 trà sữa 70k" đọc thành 2 triệu — trà, trứng,
+  // trọ, trái cây đều là từ rất thường gặp trong chính lĩnh vực này.
   {
-    re: /(\d+)\s*(?:tr|triệu|trieu)\s*(\d+)?/i,
+    re: /(\d+)\s*(?:tr(?!\p{L})|triệu|trieu)\s*(\d+)?/iu,
     value: (m) => {
       const whole = Number(m[1]) * 1_000_000;
       if (!m[2]) return whole;
