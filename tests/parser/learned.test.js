@@ -58,4 +58,18 @@ describe('createLearnedStore', () => {
     const store = createLearnedStore(storage);
     expect(store.lookup('bất kỳ')).toBeNull();
   });
+
+  it('từ đã học không khớp khi nằm bên trong âm tiết khác', () => {
+    const store = createLearnedStore(memoryStorage());
+    store.learn('an', 'Ăn uống');
+    // 'lương tháng 8' -> âm tiết ['luong','thang','8']; không âm tiết nào là 'an'.
+    // Với cách khớp chuỗi con cũ thì 'thang' chứa 'an' và câu này bị xếp nhầm.
+    expect(store.lookup('lương tháng 8')).toBeNull();
+  });
+
+  it('từ đã học vẫn khớp khi đứng riêng thành một âm tiết', () => {
+    const store = createLearnedStore(memoryStorage());
+    store.learn('an', 'Ăn uống');
+    expect(store.lookup('an sang o nha')).toBe('Ăn uống');
+  });
 });
