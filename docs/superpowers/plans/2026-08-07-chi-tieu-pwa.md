@@ -505,6 +505,46 @@ describe('DEFAULT_CATEGORIES', () => {
     expect(DEFAULT_CATEGORIES.some((c) => c.name === 'Khác')).toBe(true);
   });
 });
+
+describe('matchCategory — không khớp chuỗi con trong từ khác', () => {
+  it('lương tháng không bị xếp vào Ăn uống', () => {
+    expect(matchCategory('lương tháng 8')).toBeNull();
+  });
+
+  it('áo trắng vào Mua sắm chứ không phải Ăn uống', () => {
+    expect(matchCategory('áo trắng').name).toBe('Mua sắm');
+  });
+
+  it('bạn bè không kích hoạt từ khoá ăn', () => {
+    expect(matchCategory('bạn bè đi chơi')).toBeNull();
+  });
+
+  // Đầu vào phải là câu mà KHÔNG từ khoá nhiều âm tiết nào thắng được, nếu
+  // không thì test đi qua nhánh 'ăn trưa' chứ không phải nhánh 'ăn' đứng riêng.
+  it('ăn đứng riêng một âm tiết vẫn khớp', () => {
+    expect(matchCategory('ăn nhẹ buổi chiều').name).toBe('Ăn uống');
+  });
+
+  // Bảng ở đây cố ý xếp danh mục một âm tiết LÊN TRƯỚC, để chỉ có thứ tự sắp
+  // xếp theo số âm tiết mới tạo ra được kết quả này. Nếu dùng DEFAULT_CATEGORIES
+  // thì test vẫn pass nhờ thứ tự bảng, và một lỗi trong comparator sẽ lọt.
+  it('ưu tiên từ khoá nhiều âm tiết dù bảng xếp danh mục ngắn lên trước', () => {
+    const table = [
+      { name: 'Mua sắm', icon: '🛍️', keywords: ['mua'] },
+      { name: 'Ăn uống', icon: '🍜', keywords: ['bánh mì'] },
+    ];
+    expect(matchCategory('mua bánh mì kẹp thịt', table).name).toBe('Ăn uống');
+  });
+});
+
+describe('matchCategory — không dùng cache cũ', () => {
+  it('nhận ra từ khoá được thêm tại chỗ vào bảng đang dùng', () => {
+    const table = [{ name: 'Mèo', icon: '🐈', keywords: ['pate'] }];
+    expect(matchCategory('mua pate', table).name).toBe('Mèo');
+    table[0].keywords.push('cát vệ sinh');
+    expect(matchCategory('mua cát vệ sinh', table).name).toBe('Mèo');
+  });
+});
 ```
 
 - [ ] **Step 2: Chạy test để xác nhận fail**
@@ -542,7 +582,9 @@ export const DEFAULT_CATEGORIES = [
       'ăn sáng', 'ăn trưa', 'ăn tối', 'ăn vặt', 'ăn',
       'cơm', 'phở', 'bún', 'bánh mì', 'bánh',
       'cà phê', 'cafe', 'trà sữa', 'trà', 'sinh tố',
-      'nhậu', 'bia', 'quán',
+      'nhậu', 'bia',
+      // KHÔNG thêm 'quán': bỏ dấu xong nó thành 'quan', trùng với 'quần' của
+      // Mua sắm. Câu thật ('quán ăn', 'quán cà phê') vẫn khớp qua từ khác.
     ],
   },
   {
@@ -575,41 +617,62 @@ export const DEFAULT_CATEGORIES = [
 
 export const INCOME_KEYWORDS = ['lương', 'thưởng', 'nhận', 'bán', 'hoàn tiền', 'lãi'];
 
-// Dựng sẵn danh sách phẳng đã chuẩn hoá, sắp giảm dần theo độ dài để
-// từ khoá cụ thể hơn ("trà sữa") luôn được thử trước từ khoá chung ("trà").
+// Khớp theo ÂM TIẾT, không phải chuỗi con. Tiếng Việt viết rời từng âm tiết,
+// nên từ khoá phải trùng khít các âm tiết liền nhau. Nếu dùng includes() thì
+// 'an' (của 'ăn') tìm thấy bên trong 'thang' và 'lương tháng 8' bị xếp vào
+// Ăn uống; 'tra' (của 'trà') tìm thấy trong 'trang' và 'áo trắng' cũng vậy.
 function buildIndex(categories) {
   const entries = [];
   for (const cat of categories) {
     for (const kw of cat.keywords) {
-      entries.push({ key: normalize(kw), name: cat.name, icon: cat.icon });
+      const tokens = normalize(kw).split(' ').filter(Boolean);
+      if (tokens.length === 0) continue;
+      entries.push({ tokens, name: cat.name, icon: cat.icon });
     }
   }
-  return entries.sort((a, b) => b.key.length - a.key.length);
+  // Nhiều âm tiết hơn = cụ thể hơn, thử trước. Cùng số âm tiết thì từ dài hơn thắng.
+  return entries.sort(
+    (a, b) => b.tokens.length - a.tokens.length || b.tokens.join(' ').length - a.tokens.join(' ').length
+  );
 }
 
-let cachedSource = null;
-let cachedIndex = null;
-
-export function matchCategory(text, categories = DEFAULT_CATEGORIES) {
-  if (categories !== cachedSource) {
-    cachedSource = categories;
-    cachedIndex = buildIndex(categories);
+function containsSyllables(hayTokens, keyTokens) {
+  for (let i = 0; i + keyTokens.length <= hayTokens.length; i++) {
+    let hit = true;
+    for (let j = 0; j < keyTokens.length; j++) {
+      if (hayTokens[i + j] !== keyTokens[j]) { hit = false; break; }
+    }
+    if (hit) return true;
   }
-  const hay = normalize(text);
-  if (!hay) return null;
-  for (const entry of cachedIndex) {
-    if (hay.includes(entry.key)) {
+  return false;
+}
+
+function tokenize(text) {
+  return normalize(text).split(' ').filter(Boolean);
+}
+
+// Không cache chỉ mục: bảng danh mục sẽ được nạp từ Sheet và có thể bị sửa tại
+// chỗ, mà cache theo danh tính mảng thì không nhận ra. Sắp xếp ~60 chuỗi ngắn
+// mỗi lần gõ là vài micro giây — không đáng đổi lấy một lớp trạng thái sai âm thầm.
+export function matchCategory(text, categories = DEFAULT_CATEGORIES) {
+  const hayTokens = tokenize(text);
+  if (hayTokens.length === 0) return null;
+  for (const entry of buildIndex(categories)) {
+    if (containsSyllables(hayTokens, entry.tokens)) {
       return { name: entry.name, icon: entry.icon };
     }
   }
   return null;
 }
 
-const INCOME_INDEX = INCOME_KEYWORDS.map(normalize);
+const INCOME_INDEX = INCOME_KEYWORDS.map((kw) => normalize(kw).split(' ').filter(Boolean));
 
+// Lưu ý còn tồn tại: bỏ dấu xong 'bán' thành 'ban', trùng với 'bạn'; 'nhận'
+// thành 'nhan', trùng với 'nhãn' (quả). Khớp theo âm tiết không tách được hai
+// cái đó vì chúng đúng là cùng một âm tiết. Đã ghi nhận, chấp nhận.
 export function isIncome(text) {
-  const hay = normalize(text);
-  return INCOME_INDEX.some((kw) => hay.includes(kw));
+  const hayTokens = tokenize(text);
+  return INCOME_INDEX.some((keyTokens) => containsSyllables(hayTokens, keyTokens));
 }
 ```
 
