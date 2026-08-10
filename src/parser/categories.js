@@ -1,4 +1,4 @@
-import { normalize } from './normalize.js';
+import { tokenize, containsSyllables } from './normalize.js';
 
 export const DEFAULT_CATEGORIES = [
   {
@@ -48,7 +48,7 @@ function buildIndex(categories) {
   const entries = [];
   for (const cat of categories) {
     for (const kw of cat.keywords) {
-      const tokens = normalize(kw).split(' ').filter(Boolean);
+      const tokens = tokenize(kw);
       if (tokens.length === 0) continue;
       entries.push({ tokens, name: cat.name, icon: cat.icon });
     }
@@ -59,20 +59,8 @@ function buildIndex(categories) {
   );
 }
 
-// Kiểm tra xem hayTokens có chứa toàn bộ keyTokens liên tiếp không.
-function containsSyllables(hayTokens, keyTokens) {
-  for (let i = 0; i + keyTokens.length <= hayTokens.length; i++) {
-    let hit = true;
-    for (let j = 0; j < keyTokens.length; j++) {
-      if (hayTokens[i + j] !== keyTokens[j]) { hit = false; break; }
-    }
-    if (hit) return true;
-  }
-  return false;
-}
-
 export function matchCategory(text, categories = DEFAULT_CATEGORIES) {
-  const hayTokens = normalize(text).split(' ').filter(Boolean);
+  const hayTokens = tokenize(text);
   if (hayTokens.length === 0) return null;
 
   const index = buildIndex(categories);
@@ -85,10 +73,10 @@ export function matchCategory(text, categories = DEFAULT_CATEGORIES) {
 }
 
 // Xây dựng index của các từ khoá thu nhập một lần.
-const INCOME_INDEX = INCOME_KEYWORDS.map((kw) => normalize(kw).split(' ').filter(Boolean));
+const INCOME_INDEX = INCOME_KEYWORDS.map((kw) => tokenize(kw));
 
 export function isIncome(text) {
-  const hayTokens = normalize(text).split(' ').filter(Boolean);
+  const hayTokens = tokenize(text);
   if (hayTokens.length === 0) return false;
   return INCOME_INDEX.some((keyTokens) => containsSyllables(hayTokens, keyTokens));
 }
