@@ -791,7 +791,10 @@ Expected: FAIL — không resolve được module.
 - [ ] **Step 3: Viết src/parser/learned.js**
 
 ```js
-import { normalize } from './normalize.js';
+// tokenize và containsSyllables nằm trong normalize.js vì cả categories.js lẫn
+// learned.js đều cần chúng — chúng là nguyên hàm xử lý chuỗi, không thuộc riêng
+// bảng danh mục.
+import { tokenize, containsSyllables } from './normalize.js';
 
 const KEY = 'chitieu.learned';
 const MIN_KEYWORD_LENGTH = 2;
@@ -811,13 +814,24 @@ export function createLearnedStore(storage) {
   }
 
   return {
+    // Khớp theo âm tiết, giống matchCategory — nếu dùng includes() thì một từ
+    // đã học ngắn như 'an' sẽ khớp bên trong 'lương tháng'. Dài nhất thắng, với
+    // "dài" nghĩa là nhiều âm tiết trước, rồi mới đến nhiều ký tự.
     lookup(text) {
-      const hay = normalize(text);
-      if (!hay) return null;
+      const hayTokens = tokenize(text);
+      if (hayTokens.length === 0) return null;
       let best = null;
+      let bestTokens = null;
       for (const key of Object.keys(map)) {
-        if (hay.includes(key) && (!best || key.length > best.length)) {
+        const keyTokens = tokenize(key);
+        if (!containsSyllables(hayTokens, keyTokens)) continue;
+        const better =
+          !bestTokens ||
+          keyTokens.length > bestTokens.length ||
+          (keyTokens.length === bestTokens.length && key.length > best.length);
+        if (better) {
           best = key;
+          bestTokens = keyTokens;
         }
       }
       return best ? map[best] : null;
