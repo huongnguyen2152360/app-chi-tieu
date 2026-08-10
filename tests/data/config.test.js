@@ -52,4 +52,20 @@ describe('createConfig', () => {
     storage.setItem('chitieu.config', 'không phải json');
     expect(createConfig(storage).get()).toBeNull();
   });
+
+  it('từ chối url chỉ toàn khoảng trắng', () => {
+    const cfg = createConfig(memoryStorage());
+    expect(() => cfg.set({ url: '   ', secret: 's' })).toThrow(/url/i);
+  });
+
+  it('từ chối secret chỉ toàn khoảng trắng', () => {
+    const cfg = createConfig(memoryStorage());
+    expect(() => cfg.set({ url: 'https://a/exec', secret: '   ' })).toThrow(/secret/i);
+  });
+
+  it('lưu giá trị đã trim, không giữ khoảng trắng thừa', () => {
+    const cfg = createConfig(memoryStorage());
+    cfg.set({ url: '  https://a/exec  ', secret: '  s  ' });
+    expect(cfg.get()).toEqual({ url: 'https://a/exec', secret: 's' });
+  });
 });

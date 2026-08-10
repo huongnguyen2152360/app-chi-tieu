@@ -17,9 +17,9 @@ export function createConfig(storage) {
     get: read,
 
     set({ url, secret }) {
-      if (!url) throw new Error('Thiếu url web app');
-      if (!secret) throw new Error('Thiếu secret');
-      storage.setItem(KEY, JSON.stringify({ url, secret }));
+      if (typeof url !== 'string' || !url.trim()) throw new Error('Thiếu url web app');
+      if (typeof secret !== 'string' || !secret.trim()) throw new Error('Thiếu secret');
+      storage.setItem(KEY, JSON.stringify({ url: url.trim(), secret: secret.trim() }));
     },
 
     clear() {
