@@ -1074,6 +1074,22 @@ describe('createConfig', () => {
     storage.setItem('chitieu.config', 'không phải json');
     expect(createConfig(storage).get()).toBeNull();
   });
+
+  it('từ chối url chỉ toàn khoảng trắng', () => {
+    const cfg = createConfig(memoryStorage());
+    expect(() => cfg.set({ url: '   ', secret: 's' })).toThrow(/url/i);
+  });
+
+  it('từ chối secret chỉ toàn khoảng trắng', () => {
+    const cfg = createConfig(memoryStorage());
+    expect(() => cfg.set({ url: 'https://a/exec', secret: '   ' })).toThrow(/secret/i);
+  });
+
+  it('lưu giá trị đã trim, không giữ khoảng trắng thừa', () => {
+    const cfg = createConfig(memoryStorage());
+    cfg.set({ url: '  https://a/exec  ', secret: '  s  ' });
+    expect(cfg.get()).toEqual({ url: 'https://a/exec', secret: 's' });
+  });
 });
 ```
 
@@ -1104,9 +1120,9 @@ export function createConfig(storage) {
     get: read,
 
     set({ url, secret }) {
-      if (!url) throw new Error('Thiếu url web app');
-      if (!secret) throw new Error('Thiếu secret');
-      storage.setItem(KEY, JSON.stringify({ url, secret }));
+      if (typeof url !== 'string' || !url.trim()) throw new Error('Thiếu url web app');
+      if (typeof secret !== 'string' || !secret.trim()) throw new Error('Thiếu secret');
+      storage.setItem(KEY, JSON.stringify({ url: url.trim(), secret: secret.trim() }));
     },
 
     clear() {
