@@ -89,11 +89,15 @@ describe('matchCategory — không khớp chuỗi con trong từ khác', () => {
   });
 
   it('ăn đứng riêng một âm tiết vẫn khớp', () => {
-    expect(matchCategory('ăn trưa với team').name).toBe('Ăn uống');
+    expect(matchCategory('ăn nhẹ buổi chiều').name).toBe('Ăn uống');
   });
 
-  it('từ khoá nhiều âm tiết vẫn khớp khi nằm giữa câu', () => {
-    expect(matchCategory('mua bánh mì kẹp thịt').name).toBe('Ăn uống');
+  it('ưu tiên từ khoá nhiều âm tiết dù bảng xếp danh mục ngắn lên trước', () => {
+    const table = [
+      { name: 'Mua sắm', icon: '🛍️', keywords: ['mua'] },
+      { name: 'Ăn uống', icon: '🍜', keywords: ['bánh mì'] },
+    ];
+    expect(matchCategory('mua bánh mì kẹp thịt', table).name).toBe('Ăn uống');
   });
 });
 
