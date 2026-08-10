@@ -74,3 +74,34 @@ describe('DEFAULT_CATEGORIES', () => {
     expect(DEFAULT_CATEGORIES.some((c) => c.name === 'Khác')).toBe(true);
   });
 });
+
+describe('matchCategory — không khớp chuỗi con trong từ khác', () => {
+  it('lương tháng không bị xếp vào Ăn uống', () => {
+    expect(matchCategory('lương tháng 8')).toBeNull();
+  });
+
+  it('áo trắng vào Mua sắm chứ không phải Ăn uống', () => {
+    expect(matchCategory('áo trắng').name).toBe('Mua sắm');
+  });
+
+  it('bạn bè không kích hoạt từ khoá ăn', () => {
+    expect(matchCategory('bạn bè đi chơi')).toBeNull();
+  });
+
+  it('ăn đứng riêng một âm tiết vẫn khớp', () => {
+    expect(matchCategory('ăn trưa với team').name).toBe('Ăn uống');
+  });
+
+  it('từ khoá nhiều âm tiết vẫn khớp khi nằm giữa câu', () => {
+    expect(matchCategory('mua bánh mì kẹp thịt').name).toBe('Ăn uống');
+  });
+});
+
+describe('matchCategory — không dùng cache cũ', () => {
+  it('nhận ra từ khoá được thêm tại chỗ vào bảng đang dùng', () => {
+    const table = [{ name: 'Mèo', icon: '🐈', keywords: ['pate'] }];
+    expect(matchCategory('mua pate', table).name).toBe('Mèo');
+    table[0].keywords.push('cát vệ sinh');
+    expect(matchCategory('mua cát vệ sinh', table).name).toBe('Mèo');
+  });
+});
