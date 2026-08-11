@@ -1250,6 +1250,34 @@ describe('createDb', () => {
     await db.clear();
     expect(await db.all()).toHaveLength(0);
   });
+
+  it('markSynced chỉ đổi trạng thái synced, giữ nguyên các trường khác', async () => {
+    const r = record({ note: 'giữ nguyên', amount: 99000 });
+    await db.add(r);
+    await db.markSynced([r.id]);
+    const [saved] = await db.all();
+    expect(saved.note).toBe('giữ nguyên');
+    expect(saved.amount).toBe(99000);
+    expect(saved.synced).toBe(true);
+  });
+
+  // Giả lập tải lại trang: một createDb() mới trên cùng một IndexedDB. Nếu
+  // seqCounter không được nạp lại từ dữ liệu đã lưu, giao dịch của "phiên 2"
+  // sẽ trùng seq với "phiên 1" và pending() không còn giữ đúng thứ tự.
+  it('seq không trùng sau khi tải lại app (createDb mới trên cùng factory)', async () => {
+    const factory = new IDBFactory();
+
+    const db1 = createDb(factory);
+    await db1.ready;
+    await db1.add(record({ note: 'phiên 1' }));
+
+    const db2 = createDb(factory);
+    await db2.ready;
+    await db2.add(record({ note: 'phiên 2' }));
+
+    const queue = await db2.pending();
+    expect(queue.map((r) => r.note)).toEqual(['phiên 1', 'phiên 2']);
+  });
 });
 ```
 
@@ -1285,8 +1313,25 @@ export function createDb(idbFactory = globalThis.indexedDB) {
     }
   };
 
-  const ready = promisify(open);
   let seqCounter = 0;
+
+  // Sau khi mở xong, đọc seq lớn nhất đã có trong kho — nếu không, mỗi lần
+  // tải lại trang seqCounter lại về 0 và trùng với seq của các giao dịch
+  // pending từ phiên trước, làm sai thứ tự hàng đợi.
+  const ready = promisify(open).then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readonly');
+        const index = tx.objectStore(STORE).index('seq');
+        const req = index.openCursor(null, 'prev');
+        req.onsuccess = () => {
+          const cursor = req.result;
+          seqCounter = cursor ? cursor.value.seq : 0;
+          resolve(db);
+        };
+        req.onerror = () => reject(req.error);
+      })
+  );
 
   async function withStore(mode, fn) {
     const db = await ready;
@@ -1310,6 +1355,7 @@ export function createDb(idbFactory = globalThis.indexedDB) {
     ready,
 
     async add(record) {
+      await ready; // đảm bảo seqCounter đã được nạp trước khi tăng
       seqCounter += 1;
       const row = { synced: false, seq: seqCounter, ...record };
       // put thay vì add: cùng id ghi đè, không ném lỗi, không tạo bản ghi trùng.
