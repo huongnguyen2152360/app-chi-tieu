@@ -2088,10 +2088,13 @@ export const SEQUENTIAL = ['#BFDBFE', '#93C5FD', '#60A5FA', '#3B82F6', '#1D4ED8'
 
 // Màu trạng thái, chỉ dùng cho ngân sách. Không bao giờ tái sử dụng làm
 // màu series, và luôn đi kèm nhãn chữ.
+// warning/critical đã dịch sang bước liền kề trên cùng thang màu (amber-700→
+// amber-600, red-700→red-800) vì bộ ba gốc không qua được validate_palette.js
+// (CVD separation + normal-vision floor FAIL) — xem Step 6 bên dưới.
 export const STATUS = {
   ok: '#15803D',
-  warning: '#B45309',
-  critical: '#B91C1C',
+  warning: '#D97706',
+  critical: '#991B1B',
 };
 
 export const SURFACE = {
@@ -2140,7 +2143,10 @@ function foldTail(data) {
   const head = sorted.slice(0, MAX_BARS - 1);
   const tail = sorted.slice(MAX_BARS - 1);
   const other = tail.reduce((sum, d) => sum + d.value, 0);
-  return [...head, { label: 'Khác', value: other, icon: '📦' }];
+  // Khác có thể lớn hơn một vài mục trong head nếu nhiều danh mục nhỏ cộng
+  // lại vượt mục lớn thứ 7 — sắp lại để bảng luôn giảm dần và max ở
+  // barChart() phản ánh đúng giá trị lớn nhất SAU khi gộp, không tràn khung.
+  return [...head, { label: 'Khác', value: other, icon: '📦' }].sort((a, b) => b.value - a.value);
 }
 
 export function barChart({ data, width = 360 }) {
@@ -2182,10 +2188,10 @@ Expected: PASS — 13 test.
 Run:
 
 ```bash
-node /private/tmp/claude-502/bundled-skills/2.1.220/e639e8070138e80ce619389b283527cd/dataviz/scripts/validate_palette.js "#15803D,#B45309,#B91C1C" --mode light
+node /private/tmp/claude-502/bundled-skills/2.1.220/e639e8070138e80ce619389b283527cd/dataviz/scripts/validate_palette.js "#15803D,#D97706,#991B1B" --mode light
 ```
 
-Expected: mọi mục PASS. Đây là ba màu trạng thái, thứ duy nhất trong app dùng màu để phân biệt danh tính. (Ramp sequential không cần kiểm tra tách biệt vì các bước không bao giờ phải phân biệt với nhau bằng mắt.)
+Expected: mọi mục PASS. Đây là ba màu trạng thái, thứ duy nhất trong app dùng màu để phân biệt danh tính. (Ramp sequential không cần kiểm tra tách biệt vì các bước không bao giờ phải phân biệt với nhau bằng mắt.) Bộ ba `#15803D,#B45309,#B91C1C` FAIL ở CVD separation và normal-vision floor; `warning`/`critical` đã được thay bằng bước liền kề cùng thang màu (`#D97706`, `#991B1B`) ở trên.
 
 Nếu có mục FAIL, thay bước màu bị hỏng bằng bước lân cận trên cùng thang màu rồi chạy lại. Không được bỏ qua FAIL.
 
