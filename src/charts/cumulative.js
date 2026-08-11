@@ -63,8 +63,8 @@ export function cumulativeChart({
   );
 
   parts.push(
-    `<text x="${PAD.left}" y="${height - 4}" fill="var(--muted)" font-size="11">ngày 1</text>`,
-    `<text x="${PAD.left + plotW}" y="${height - 4}" fill="var(--muted)" font-size="11" text-anchor="end">ngày ${daysInMonth}</text>`
+    `<text x="${PAD.left}" y="${height - 4}" fill="var(--muted)" font-size="11">day 1</text>`,
+    `<text x="${PAD.left + plotW}" y="${height - 4}" fill="var(--muted)" font-size="11" text-anchor="end">day ${daysInMonth}</text>`
   );
 
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">${parts.join('')}</svg>`;

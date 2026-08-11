@@ -25,7 +25,7 @@ export async function mountApp(root) {
     // IndexedDB có thể hỏng hẳn (Safari private mode, hết quota, profile lỗi).
     // Phải nói ra — trước đây lỗi ở đây để lại <div id="app"> trống vĩnh viễn
     // vì index.html gọi mountApp() không kèm .catch().
-    root.innerHTML = '<p class="sync">Không mở được bộ nhớ cục bộ. Thử tải lại trang.</p>';
+    root.innerHTML = '<p class="sync">Could not open local storage. Try reloading the page.</p>';
     return;
   }
 
@@ -42,8 +42,8 @@ export async function mountApp(root) {
 
   root.innerHTML = `
     <div class="tabs">
-      <button id="tab-input" aria-selected="true">Nhập</button>
-      <button id="tab-view" aria-selected="false">Xem</button>
+      <button id="tab-input" aria-selected="true">Add</button>
+      <button id="tab-view" aria-selected="false">Overview</button>
     </div>
     <div id="screen"></div>
   `;

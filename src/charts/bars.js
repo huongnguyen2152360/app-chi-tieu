@@ -29,7 +29,7 @@ function foldTail(data) {
 
 export function barChart({ data, width = 360 }) {
   if (!data || data.length === 0) {
-    return `<svg width="${width}" height="60" role="img"><text x="8" y="34" fill="var(--muted)" font-size="14">Chưa có dữ liệu</text></svg>`;
+    return `<svg width="${width}" height="60" role="img"><text x="8" y="34" fill="var(--muted)" font-size="14">No data yet</text></svg>`;
   }
 
   const rows = foldTail(data);

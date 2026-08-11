@@ -32,7 +32,7 @@ function byCategory(rows, categories) {
 }
 
 export async function mountDashboard(root, { db, sync, categories, month }) {
-  root.innerHTML = '<p class="sync">Đang tải…</p>';
+  root.innerHTML = '<p class="sync">Loading…</p>';
 
   // Một tháng = dữ liệu Sheet + dữ liệu máy, gộp theo id (bản trên máy ghi đè
   // vì mới hơn). Dùng chung cho cả tháng này lẫn tháng trước.
@@ -55,7 +55,7 @@ export async function mountDashboard(root, { db, sync, categories, month }) {
   } catch {
     // db.byMonth() hỏng (quota, transaction bị abort) thì trước đây màn hình
     // đứng nguyên ở "Đang tải…" mãi mãi.
-    root.innerHTML = '<p class="sync">Không tải được dữ liệu. Thử lại sau.</p>';
+    root.innerHTML = '<p class="sync">Could not load data. Try again later.</p>';
     return;
   }
 
@@ -69,9 +69,9 @@ export async function mountDashboard(root, { db, sync, categories, month }) {
   const totalBudget = categories.reduce((sum, c) => sum + (c.budget || 0), 0);
   const delta =
     prevSpent > 0
-      ? `${spent >= prevSpent ? '↑' : '↓'} ${Math.abs(Math.round(((spent - prevSpent) / prevSpent) * 100))}% so với tháng trước`
-      : 'Chưa có dữ liệu tháng trước';
-  const remaining = totalBudget > 0 ? ` · còn ${formatVND(Math.max(totalBudget - spent, 0))}` : '';
+      ? `${spent >= prevSpent ? '↑' : '↓'} ${Math.abs(Math.round(((spent - prevSpent) / prevSpent) * 100))}% vs last month`
+      : 'No data for last month yet';
+  const remaining = totalBudget > 0 ? ` · ${formatVND(Math.max(totalBudget - spent, 0))} left` : '';
 
   const meters = categories
     .map((c) => {
@@ -87,15 +87,15 @@ export async function mountDashboard(root, { db, sync, categories, month }) {
     <p class="hero">${formatVND(spent)}</p>
     <p class="hero-sub">${delta}${remaining}</p>
 
-    <section>
-      <h2>Chi theo danh mục</h2>
+    <section class="card">
+      <h2>Spending by category</h2>
       ${barChart({ data: byCategory(rows, categories), width })}
     </section>
 
-    ${meters ? `<section><h2>Ngân sách</h2>${meters}</section>` : ''}
+    ${meters ? `<section class="card"><h2>Budget</h2>${meters}</section>` : ''}
 
-    <section>
-      <h2>Nhịp chi tiêu</h2>
+    <section class="card">
+      <h2>Spending pace</h2>
       ${cumulativeChart({
         series: cumulativeSeries(rows, days),
         budget: totalBudget || null,
@@ -105,8 +105,8 @@ export async function mountDashboard(root, { db, sync, categories, month }) {
       })}
     </section>
 
-    <section>
-      <h2>Giao dịch gần đây</h2>
+    <section class="card">
+      <h2>Recent transactions</h2>
       <table style="width:100%;border-collapse:collapse;font-size:14px">
         ${rows
           .sort((a, b) => String(b.date).localeCompare(String(a.date)))

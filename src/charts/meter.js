@@ -3,9 +3,9 @@ import { STATUS } from './palette.js';
 import { escapeXml } from './bars.js';
 
 const LABELS = {
-  ok: 'Trong ngân sách',
-  warning: 'Sắp hết',
-  critical: 'Đã vượt',
+  ok: 'On budget',
+  warning: 'Almost there',
+  critical: 'Over budget',
 };
 
 export function budgetStatus(spent, budget) {

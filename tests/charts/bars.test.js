@@ -100,7 +100,7 @@ describe('barChart', () => {
   });
 
   it('trả về thông báo rỗng khi không có dữ liệu', () => {
-    expect(barChart({ data: [], width: 360 })).toContain('Chưa có dữ liệu');
+    expect(barChart({ data: [], width: 360 })).toContain('No data yet');
   });
 
   it('escape ký tự đặc biệt trong nhãn', () => {

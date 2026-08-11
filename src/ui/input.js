@@ -4,10 +4,12 @@ import { escapeXml } from '../charts/bars.js';
 
 export function mountInput(root, { db, sync, learned, categories, onSaved }) {
   root.innerHTML = `
-    <input class="entry" id="entry" placeholder="cà phê 45k" autocomplete="off" autocapitalize="off" enterkeyhint="done">
-    <div class="preview" id="preview"></div>
-    <div class="picker" id="picker" hidden></div>
-    <div class="sync" id="sync"></div>
+    <div class="card">
+      <input class="entry" id="entry" placeholder="cà phê 45k" autocomplete="off" autocapitalize="off" enterkeyhint="done">
+      <div class="preview" id="preview"></div>
+      <div class="picker" id="picker" hidden></div>
+      <div class="sync" id="sync"></div>
+    </div>
   `;
 
   const entry = root.querySelector('#entry');
@@ -23,7 +25,7 @@ export function mountInput(root, { db, sync, learned, categories, onSaved }) {
     if (!current) {
       preview.className = 'preview invalid';
       preview.textContent = entry.value.trim()
-        ? 'Cần có số tiền, ví dụ: cà phê 45k'
+        ? 'Amount required, e.g.: cà phê 45k'
         : '';
       picker.hidden = true;
       return;
@@ -90,7 +92,7 @@ export function mountInput(root, { db, sync, learned, categories, onSaved }) {
         raw: current.raw,
       });
     } catch {
-      syncEl.textContent = 'Không lưu được vào máy — thử lại';
+      syncEl.textContent = 'Could not save locally — try again';
       return;
     }
 
@@ -101,16 +103,16 @@ export function mountInput(root, { db, sync, learned, categories, onSaved }) {
     if (onSaved) onSaved();
 
     // Đồng bộ chạy ngầm — không bao giờ chặn việc lưu.
-    syncEl.textContent = 'Đang đồng bộ…';
+    syncEl.textContent = 'Syncing…';
     const result = await sync.push();
     if (result.ok) {
-      syncEl.textContent = 'Đã đồng bộ';
+      syncEl.textContent = 'Synced';
     } else if (result.error === 'unauthorized' || result.error === 'not_configured') {
       // Gõ nhầm secret lúc cài đặt trông y hệt mất mạng: hàng đợi cứ dài ra
       // mãi mà không bao giờ lên Sheet. Phải tách hẳn ra khỏi lỗi mạng.
-      syncEl.textContent = 'Sai cấu hình — kiểm tra lại URL/secret';
+      syncEl.textContent = 'Configuration error — check the URL/secret';
     } else {
-      syncEl.textContent = 'Sẽ đồng bộ khi có mạng';
+      syncEl.textContent = 'Will sync when back online';
     }
   }
 

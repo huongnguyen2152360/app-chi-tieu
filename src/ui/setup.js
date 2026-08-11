@@ -1,13 +1,15 @@
 export function mountSetup(root, { config, onDone }) {
   root.innerHTML = `
-    <h1>Cấu hình lần đầu</h1>
-    <p class="hero-sub">Dán vào URL ứng dụng web và chuỗi bí mật. Chỉ nhập một lần.</p>
-    <label>URL ứng dụng web</label>
-    <input class="entry" id="url" placeholder="https://script.google.com/.../exec" autocapitalize="off" autocorrect="off">
-    <label style="display:block;margin-top:16px">Chuỗi bí mật</label>
-    <input class="entry" id="secret" placeholder="SHARED_SECRET" autocapitalize="off" autocorrect="off">
-    <p class="sync" id="err"></p>
-    <button class="chip" id="save" style="margin-top:16px;padding:12px 20px">Lưu</button>
+    <h1>First-time setup</h1>
+    <p class="hero-sub">Paste in the web app URL and the shared secret. You only need to do this once.</p>
+    <div class="card">
+      <label>Web app URL</label>
+      <input class="entry" id="url" placeholder="https://script.google.com/.../exec" autocapitalize="off" autocorrect="off">
+      <label style="display:block;margin-top:16px">Shared secret</label>
+      <input class="entry" id="secret" placeholder="SHARED_SECRET" autocapitalize="off" autocorrect="off">
+      <p class="sync" id="err"></p>
+      <button class="btn-primary" id="save" style="margin-top:16px">Save</button>
+    </div>
   `;
 
   const err = root.querySelector('#err');
