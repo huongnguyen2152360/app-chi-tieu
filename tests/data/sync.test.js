@@ -101,6 +101,26 @@ describe('push', () => {
     expect(fetchFn).not.toHaveBeenCalled();
     expect(result.ok).toBe(false);
   });
+
+  it('không throw khi db.pending() bị lỗi', async () => {
+    const brokenDb = { pending: () => Promise.reject(new Error('quota exceeded')) };
+    const fetchFn = vi.fn();
+    const result = await createSync({ db: brokenDb, config, fetchFn }).push();
+    expect(result.ok).toBe(false);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('không throw khi db.markSynced() bị lỗi', async () => {
+    const r = record();
+    await db.add(r);
+    const brokenDb = {
+      pending: () => db.pending(),
+      markSynced: () => Promise.reject(new Error('transaction aborted')),
+    };
+    const fetchFn = vi.fn(() => okResponse({ ok: true, saved: [r.id], skipped: [] }));
+    const result = await createSync({ db: brokenDb, config, fetchFn }).push();
+    expect(result.ok).toBe(false);
+  });
 });
 
 describe('pull', () => {
