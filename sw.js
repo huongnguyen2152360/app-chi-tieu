@@ -1,4 +1,4 @@
-const CACHE = 'chitieu-v1';
+const CACHE = 'chitieu-v2';
 
 const SHELL = [
   './',
@@ -9,6 +9,10 @@ const SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './src/styles.css',
+  // Vendor bằng file tải sẵn, không qua CDN lúc chạy — nếu thiếu ở đây thì
+  // lần cài offline đầu tiên mất hết token màu/bo góc/đổ bóng của Open Props.
+  './src/vendor/open-props-1.7.23.min.css',
+  './src/vendor/open-props-normalize-1.7.23.min.css',
   './src/format.js',
   './src/parser/normalize.js',
   './src/parser/amount.js',
