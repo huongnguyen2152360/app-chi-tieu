@@ -22,8 +22,25 @@ export function createDb(idbFactory = globalThis.indexedDB) {
     }
   };
 
-  const ready = promisify(open);
   let seqCounter = 0;
+
+  // Sau khi mở xong, đọc seq lớn nhất đã có trong kho — nếu không, mỗi lần
+  // tải lại trang seqCounter lại về 0 và trùng với seq của các giao dịch
+  // pending từ phiên trước, làm sai thứ tự hàng đợi.
+  const ready = promisify(open).then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readonly');
+        const index = tx.objectStore(STORE).index('seq');
+        const req = index.openCursor(null, 'prev');
+        req.onsuccess = () => {
+          const cursor = req.result;
+          seqCounter = cursor ? cursor.value.seq : 0;
+          resolve(db);
+        };
+        req.onerror = () => reject(req.error);
+      })
+  );
 
   async function withStore(mode, fn) {
     const db = await ready;
@@ -47,6 +64,7 @@ export function createDb(idbFactory = globalThis.indexedDB) {
     ready,
 
     async add(record) {
+      await ready; // đảm bảo seqCounter đã được nạp trước khi tăng
       seqCounter += 1;
       const row = { synced: false, seq: seqCounter, ...record };
       // put thay vì add: cùng id ghi đè, không ném lỗi, không tạo bản ghi trùng.

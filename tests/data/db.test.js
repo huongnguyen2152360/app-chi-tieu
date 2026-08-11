@@ -77,4 +77,30 @@ describe('createDb', () => {
     await db.clear();
     expect(await db.all()).toHaveLength(0);
   });
+
+  it('seq không trùng sau khi tải lại app (createDb mới trên cùng factory)', async () => {
+    const factory = new IDBFactory();
+
+    const db1 = createDb(factory);
+    await db1.ready;
+    await db1.add(record({ note: 'phiên 1' }));
+
+    // Giả lập tải lại trang: một createDb() mới, cùng dữ liệu bên dưới.
+    const db2 = createDb(factory);
+    await db2.ready;
+    await db2.add(record({ note: 'phiên 2' }));
+
+    const queue = await db2.pending();
+    expect(queue.map((r) => r.note)).toEqual(['phiên 1', 'phiên 2']);
+  });
+
+  it('markSynced chỉ đổi trạng thái synced, giữ nguyên các trường khác', async () => {
+    const r = record({ note: 'giữ nguyên', amount: 99000 });
+    await db.add(r);
+    await db.markSynced([r.id]);
+    const [saved] = await db.all();
+    expect(saved.note).toBe('giữ nguyên');
+    expect(saved.amount).toBe(99000);
+    expect(saved.synced).toBe(true);
+  });
 });
