@@ -1,5 +1,6 @@
 import { parse } from '../parser/parse.js';
 import { formatVND } from '../format.js';
+import { escapeXml } from '../charts/bars.js';
 
 export function mountInput(root, { db, sync, learned, categories, onSaved }) {
   root.innerHTML = `
@@ -38,10 +39,11 @@ export function mountInput(root, { db, sync, learned, categories, onSaved }) {
   function renderPicker() {
     picker.hidden = false;
     picker.innerHTML = categories
-      .map(
-        (c) =>
-          `<button class="chip" data-name="${c.name}" aria-pressed="${c.name === current.category}">${c.icon} ${c.name}</button>`
-      )
+      .map((c) => {
+        const name = escapeXml(c.name);
+        const icon = escapeXml(c.icon || '');
+        return `<button class="chip" data-name="${name}" aria-pressed="${c.name === current.category}">${icon} ${name}</button>`;
+      })
       .join('');
   }
 

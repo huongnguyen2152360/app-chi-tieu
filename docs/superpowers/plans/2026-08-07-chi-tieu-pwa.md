@@ -2688,6 +2688,7 @@ export function mountSetup(root, { config, onDone }) {
 ```js
 import { parse } from '../parser/parse.js';
 import { formatVND } from '../format.js';
+import { escapeXml } from '../charts/bars.js';
 
 export function mountInput(root, { db, sync, learned, categories, onSaved }) {
   root.innerHTML = `
@@ -2725,11 +2726,15 @@ export function mountInput(root, { db, sync, learned, categories, onSaved }) {
 
   function renderPicker() {
     picker.hidden = false;
+    // Tên/icon danh mục đến từ Google Sheet — cùng loại dữ liệu mà bars.js
+    // và meter.js đã phải escapeXml. Không escape thì "&" phá markup, còn
+    // dấu " phá luôn data-name khiến nút bấm tra sai danh mục.
     picker.innerHTML = categories
-      .map(
-        (c) =>
-          `<button class="chip" data-name="${c.name}" aria-pressed="${c.name === current.category}">${c.icon} ${c.name}</button>`
-      )
+      .map((c) => {
+        const name = escapeXml(c.name);
+        const icon = escapeXml(c.icon || '');
+        return `<button class="chip" data-name="${name}" aria-pressed="${c.name === current.category}">${icon} ${name}</button>`;
+      })
       .join('');
   }
 
