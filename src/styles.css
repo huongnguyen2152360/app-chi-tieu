@@ -1,0 +1,86 @@
+:root {
+  --ink: #0F172A;
+  --ink-2: #475569;
+  --muted: #94A3B8;
+  --grid: #E2E8F0;
+  --surface: #FFFFFF;
+  --accent: #1D4ED8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #F1F5F9;
+    --ink-2: #CBD5E1;
+    --muted: #64748B;
+    --grid: #1E293B;
+    --surface: #0F172A;
+    --accent: #60A5FA;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  background: var(--surface);
+  color: var(--ink);
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+}
+
+input, button { font: inherit; }
+
+.entry {
+  width: 100%;
+  padding: 14px 16px;
+  font-size: 18px;
+  border: 2px solid var(--grid);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.entry:focus { outline: none; border-color: var(--accent); }
+
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-top: 12px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.preview.invalid { color: var(--muted); }
+
+.chip {
+  padding: 4px 10px;
+  border: 1px solid var(--grid);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+.picker { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.hero { font-size: 48px; font-weight: 700; letter-spacing: -1px; margin: 8px 0 0; }
+.hero-sub { color: var(--ink-2); font-size: 14px; margin: 4px 0 20px; }
+
+.meter { margin-bottom: 16px; }
+.meter-head { display: flex; justify-content: space-between; font-size: 14px; }
+.meter-status { font-weight: 600; }
+.meter-track { height: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; margin: 6px 0 4px; }
+.meter-fill { height: 100%; border-radius: 4px; }
+.meter-foot { font-size: 12px; }
+
+.sync { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 16px; }
+
+.tabs { display: flex; gap: 8px; margin: 16px 0; }
+.tabs button { flex: 1; padding: 10px; border: none; border-radius: 10px; background: var(--grid); color: var(--ink); }
+.tabs button[aria-selected="true"] { background: var(--accent); color: #fff; }
+
+section h2 { font-size: 15px; color: var(--ink-2); margin: 24px 0 8px; font-weight: 600; }
