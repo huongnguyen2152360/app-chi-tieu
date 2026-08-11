@@ -14,5 +14,10 @@
 import { mountApp } from './src/ui/app.js';
 mountApp(document.getElementById('app'));
 </script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+}
+</script>
 </body>
 </html>

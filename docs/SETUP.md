@@ -40,3 +40,18 @@ Mở PWA lần đầu, dán vào hai giá trị: URL ứng dụng web và `SHARE
 ## Bật fallback Gemini (tuỳ chọn)
 
 Thêm một Thuộc tính tập lệnh nữa tên `GEMINI_API_KEY`, lấy key miễn phí tại https://aistudio.google.com. Không có key thì app vẫn chạy bình thường, chỉ là câu lạ sẽ rơi vào danh mục "Khác".
+
+## 6. Deploy lên GitHub Pages
+
+1. Tạo repo trên GitHub, push toàn bộ code lên:
+
+```bash
+git remote add origin git@github.com:<user>/chi-tieu.git && git push -u origin main
+```
+
+2. Trên GitHub: **Settings → Pages → Source: Deploy from a branch → Branch: main / (root)** → Save.
+3. Đợi vài phút, app chạy ở `https://<user>.github.io/chi-tieu/`.
+
+HTTPS là bắt buộc để service worker và tính năng cài vào màn hình chính hoạt động. GitHub Pages cấp HTTPS sẵn.
+
+Repo để public cũng an toàn: URL ứng dụng web và shared secret chỉ nằm trong trình duyệt của bạn, không có trong code.
