@@ -27,6 +27,15 @@ function okResponse(body) {
   return Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
 }
 
+function memoryStorage() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, v),
+    removeItem: (k) => map.delete(k),
+  };
+}
+
 let db;
 beforeEach(async () => {
   db = createDb(new IDBFactory());
@@ -140,5 +149,131 @@ describe('pull', () => {
     const fetchFn = vi.fn(() => Promise.reject(new Error('offline')));
     const out = await createSync({ db, config, fetchFn }).pull('2026-08');
     expect(out).toEqual({ transactions: [], categories: [], ok: false });
+  });
+
+  it('lưu cache sau khi pull thành công', async () => {
+    const storage = memoryStorage();
+    const fetchFn = vi.fn(() =>
+      okResponse({ ok: true, transactions: [{ id: 'a' }], categories: [{ name: 'Ăn uống' }] })
+    );
+    await createSync({ db, config, fetchFn, storage }).pull('2026-08');
+    expect(storage.getItem('chitieu.cache.2026-08')).toBeTruthy();
+  });
+
+  it('đọc từ cache khi mất mạng nhưng đã có cache trước đó', async () => {
+    const storage = memoryStorage();
+    const okFetch = vi.fn(() =>
+      okResponse({ ok: true, transactions: [{ id: 'a' }], categories: [{ name: 'Ăn uống' }] })
+    );
+    await createSync({ db, config, fetchFn: okFetch, storage }).pull('2026-08');
+
+    const offlineFetch = vi.fn(() => Promise.reject(new Error('offline')));
+    const out = await createSync({ db, config, fetchFn: offlineFetch, storage }).pull('2026-08');
+
+    expect(out.ok).toBe(true);
+    expect(out.categories[0].name).toBe('Ăn uống');
+    expect(out.transactions[0].id).toBe('a');
+  });
+
+  it('đọc từ cache cả khi server trả về ok:false', async () => {
+    const storage = memoryStorage();
+    const okFetch = vi.fn(() =>
+      okResponse({ ok: true, transactions: [{ id: 'a' }], categories: [{ name: 'Ăn uống' }] })
+    );
+    await createSync({ db, config, fetchFn: okFetch, storage }).pull('2026-08');
+
+    const badFetch = vi.fn(() => okResponse({ ok: false, error: 'unauthorized' }));
+    const out = await createSync({ db, config, fetchFn: badFetch, storage }).pull('2026-08');
+
+    expect(out.ok).toBe(true);
+    expect(out.categories[0].name).toBe('Ăn uống');
+  });
+
+  it('cache theo từng tháng, không lẫn sang tháng khác', async () => {
+    const storage = memoryStorage();
+    const okFetch = vi.fn(() =>
+      okResponse({ ok: true, transactions: [{ id: 'a' }], categories: [{ name: 'Ăn uống' }] })
+    );
+    await createSync({ db, config, fetchFn: okFetch, storage }).pull('2026-08');
+
+    const offlineFetch = vi.fn(() => Promise.reject(new Error('offline')));
+    const out = await createSync({ db, config, fetchFn: offlineFetch, storage }).pull('2026-07');
+
+    expect(out).toEqual({ transactions: [], categories: [], ok: false });
+  });
+
+  it('trả về rỗng khi mất mạng và chưa từng có cache', async () => {
+    const storage = memoryStorage();
+    const fetchFn = vi.fn(() => Promise.reject(new Error('offline')));
+    const out = await createSync({ db, config, fetchFn, storage }).pull('2026-08');
+    expect(out).toEqual({ transactions: [], categories: [], ok: false });
+  });
+
+  it('không vỡ khi cache chứa JSON hỏng', async () => {
+    const storage = memoryStorage();
+    storage.setItem('chitieu.cache.2026-08', 'không phải json');
+    const fetchFn = vi.fn(() => Promise.reject(new Error('offline')));
+    const out = await createSync({ db, config, fetchFn, storage }).pull('2026-08');
+    expect(out).toEqual({ transactions: [], categories: [], ok: false });
+  });
+
+  it('không vỡ khi cache đúng JSON nhưng sai hình dạng', async () => {
+    const storage = memoryStorage();
+    storage.setItem('chitieu.cache.2026-08', JSON.stringify({ transactions: 'x' }));
+    const fetchFn = vi.fn(() => Promise.reject(new Error('offline')));
+    const out = await createSync({ db, config, fetchFn, storage }).pull('2026-08');
+    expect(out).toEqual({ transactions: [], categories: [], ok: false });
+  });
+
+  it('không vỡ khi storage từ chối ghi', async () => {
+    const storage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+      removeItem: () => {},
+    };
+    const fetchFn = vi.fn(() =>
+      okResponse({ ok: true, transactions: [{ id: 'a' }], categories: [] })
+    );
+    const out = await createSync({ db, config, fetchFn, storage }).pull('2026-08');
+    expect(out.ok).toBe(true);
+    expect(out.transactions).toHaveLength(1);
+  });
+});
+
+describe('hết giờ chờ mạng', () => {
+  it('push gửi kèm signal để không treo vô hạn', async () => {
+    await db.add(record());
+    const fetchFn = vi.fn(() => okResponse({ ok: true, saved: [], skipped: [] }));
+
+    await createSync({ db, config, fetchFn }).push();
+
+    const [, init] = fetchFn.mock.calls[0];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('pull gửi kèm signal để không treo vô hạn', async () => {
+    const fetchFn = vi.fn(() => okResponse({ ok: true, transactions: [], categories: [] }));
+
+    await createSync({ db, config, fetchFn, storage: memoryStorage() }).pull('2026-08');
+
+    const [, init] = fetchFn.mock.calls[0];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('push không đụng tới storage', async () => {
+    await db.add(record());
+    const storage = {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    };
+    const fetchFn = vi.fn(() => okResponse({ ok: true, saved: [], skipped: [] }));
+
+    await createSync({ db, config, fetchFn, storage }).push();
+
+    expect(storage.getItem).not.toHaveBeenCalled();
+    expect(storage.setItem).not.toHaveBeenCalled();
   });
 });
