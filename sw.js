@@ -4,6 +4,10 @@ const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
+  // Icon nằm trong manifest chứ không nằm dưới src/ — thiếu ở đây thì bản cài
+  // offline lần đầu không có icon màn hình chính.
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   './src/styles.css',
   './src/format.js',
   './src/parser/normalize.js',

@@ -12,7 +12,12 @@
 <div id="app"></div>
 <script type="module">
 import { mountApp } from './src/ui/app.js';
-mountApp(document.getElementById('app'));
+const app = document.getElementById('app');
+// Lưới an toàn cuối cùng: bất cứ lỗi nào lọt ra ngoài mountApp cũng không được
+// để lại một trang trắng câm lặng.
+mountApp(app).catch(() => {
+  app.innerHTML = '<p class="sync">Không khởi động được ứng dụng. Thử tải lại trang.</p>';
+});
 </script>
 <script>
 if ('serviceWorker' in navigator) {

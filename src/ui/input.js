@@ -69,22 +69,30 @@ export function mountInput(root, { db, sync, learned, categories, onSaved }) {
     const now = new Date();
     const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-    // Người dùng sửa danh mục → dạy cho parser nhớ từ khoá này.
-    if (overrideCategory && current.note) {
-      learned.learn(current.note, overrideCategory.name);
-    }
+    // Cả thân hàm nằm trong try/catch: IndexedDB (db.add) hay localStorage
+    // (learned.learn) hỏng thì trước đây lời hứa bị treo im lặng — ô nhập
+    // không xoá, không một dòng báo, người dùng tưởng đã lưu.
+    try {
+      // Người dùng sửa danh mục → dạy cho parser nhớ từ khoá này.
+      if (overrideCategory && current.note) {
+        learned.learn(current.note, overrideCategory.name);
+      }
 
-    await db.add({
-      id: crypto.randomUUID(),
-      date,
-      month: date.slice(0, 7),
-      type: current.type,
-      category: current.category,
-      amount: current.amount,
-      note: current.note,
-      source: overrideCategory ? 'sửa tay' : 'rule',
-      raw: current.raw,
-    });
+      await db.add({
+        id: crypto.randomUUID(),
+        date,
+        month: date.slice(0, 7),
+        type: current.type,
+        category: current.category,
+        amount: current.amount,
+        note: current.note,
+        source: overrideCategory ? 'sửa tay' : 'rule',
+        raw: current.raw,
+      });
+    } catch {
+      syncEl.textContent = 'Không lưu được vào máy — thử lại';
+      return;
+    }
 
     entry.value = '';
     overrideCategory = null;
@@ -95,7 +103,15 @@ export function mountInput(root, { db, sync, learned, categories, onSaved }) {
     // Đồng bộ chạy ngầm — không bao giờ chặn việc lưu.
     syncEl.textContent = 'Đang đồng bộ…';
     const result = await sync.push();
-    syncEl.textContent = result.ok ? 'Đã đồng bộ' : 'Sẽ đồng bộ khi có mạng';
+    if (result.ok) {
+      syncEl.textContent = 'Đã đồng bộ';
+    } else if (result.error === 'unauthorized' || result.error === 'not_configured') {
+      // Gõ nhầm secret lúc cài đặt trông y hệt mất mạng: hàng đợi cứ dài ra
+      // mãi mà không bao giờ lên Sheet. Phải tách hẳn ra khỏi lỗi mạng.
+      syncEl.textContent = 'Sai cấu hình — kiểm tra lại URL/secret';
+    } else {
+      syncEl.textContent = 'Sẽ đồng bộ khi có mạng';
+    }
   }
 
   entry.focus();

@@ -15,17 +15,30 @@ export async function mountApp(root) {
     return;
   }
 
-  const db = createDb();
-  await db.ready;
+  let db;
+  try {
+    // createDb() gọi indexedDB.open() ngay, và lệnh này ném lỗi đồng bộ khi
+    // trình duyệt chặn storage — nên nó phải nằm trong try cùng db.ready.
+    db = createDb();
+    await db.ready;
+  } catch {
+    // IndexedDB có thể hỏng hẳn (Safari private mode, hết quota, profile lỗi).
+    // Phải nói ra — trước đây lỗi ở đây để lại <div id="app"> trống vĩnh viễn
+    // vì index.html gọi mountApp() không kèm .catch().
+    root.innerHTML = '<p class="sync">Không mở được bộ nhớ cục bộ. Thử tải lại trang.</p>';
+    return;
+  }
+
   const sync = createSync({ db, config });
   const learned = createLearnedStore(localStorage);
 
-  // Bảng danh mục lấy từ Sheet nếu kéo về được; không thì dùng bảng mặc định
-  // để app vẫn chạy khi offline.
   const now = new Date();
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const remote = await sync.pull(month);
-  const categories = remote.categories.length > 0 ? remote.categories : DEFAULT_CATEGORIES;
+
+  // Bảng danh mục lấy từ Sheet nếu kéo về được; không thì dùng bảng mặc định
+  // để app vẫn chạy khi offline. Biến thay đổi được (không phải const) vì màn
+  // hình phải đọc bảng mới nhất, kể cả khi mạng về sau lúc vẽ lần đầu.
+  let categories = DEFAULT_CATEGORIES;
 
   root.innerHTML = `
     <div class="tabs">
@@ -39,13 +52,18 @@ export async function mountApp(root) {
   const tabInput = root.querySelector('#tab-input');
   const tabView = root.querySelector('#tab-view');
 
+  // Màn hình đang mở, để vẽ lại được khi danh mục từ Sheet về sau.
+  let showCurrent = showInput;
+
   function showInput() {
+    showCurrent = showInput;
     tabInput.setAttribute('aria-selected', 'true');
     tabView.setAttribute('aria-selected', 'false');
     mountInput(screen, { db, sync, learned, categories });
   }
 
   function showDashboard() {
+    showCurrent = showDashboard;
     tabInput.setAttribute('aria-selected', 'false');
     tabView.setAttribute('aria-selected', 'true');
     mountDashboard(screen, { db, sync, categories, month });
@@ -54,6 +72,23 @@ export async function mountApp(root) {
   tabInput.addEventListener('click', showInput);
   tabView.addEventListener('click', showDashboard);
   showInput();
+
+  // Kéo danh mục ở NỀN. Màn hình nhập phải gõ được ngay sau khi mở IndexedDB;
+  // chờ một vòng mạng ở đây từng làm app trắng trang khi sóng yếu.
+  sync
+    .pull(month)
+    .then((remote) => {
+      if (!remote.categories || remote.categories.length === 0) return;
+      categories = remote.categories;
+      // Đang gõ dở thì đừng vẽ lại — sẽ mất chữ. Lần mở màn hình sau đã dùng
+      // bảng mới, vì showInput/showDashboard đọc biến categories mỗi lần gọi.
+      const entry = screen.querySelector('#entry');
+      if (entry && entry.value.trim()) return;
+      showCurrent();
+    })
+    .catch(() => {
+      // pull() tự nuốt lỗi rồi; catch này chỉ để không có promise treo lơ lửng.
+    });
 
   // Có mạng trở lại thì đẩy hàng đợi ngay.
   window.addEventListener('online', () => sync.push());

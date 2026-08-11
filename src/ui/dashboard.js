@@ -34,17 +34,33 @@ function byCategory(rows, categories) {
 export async function mountDashboard(root, { db, sync, categories, month }) {
   root.innerHTML = '<p class="sync">Đang tải…</p>';
 
-  // Kéo về từ Sheet để có cả dữ liệu nhập từ thiết bị khác; hỏng thì dùng
-  // dữ liệu local, không để màn hình trống.
-  const remote = await sync.pull(month);
-  const local = await db.byMonth(month);
-  const merged = new Map();
-  for (const r of [...remote.transactions, ...local]) merged.set(r.id, r);
-  const rows = [...merged.values()];
+  // Một tháng = dữ liệu Sheet + dữ liệu máy, gộp theo id (bản trên máy ghi đè
+  // vì mới hơn). Dùng chung cho cả tháng này lẫn tháng trước.
+  async function monthRows(key) {
+    const remote = await sync.pull(key);
+    const local = await db.byMonth(key);
+    const merged = new Map();
+    for (const r of [...remote.transactions, ...local]) merged.set(r.id, r);
+    return [...merged.values()];
+  }
 
-  const prev = await sync.pull(previousMonth(month));
+  let rows;
+  let prevRows;
+  try {
+    rows = await monthRows(month);
+    // Tháng trước phải gộp y hệt tháng này. Chỉ đọc từ Sheet thì khi offline
+    // ô "so với tháng trước" báo "chưa có dữ liệu" dù IndexedDB đang giữ đủ
+    // cả tháng — hai phép tính cạnh nhau mà hiểu khác nhau về nguồn sự thật.
+    prevRows = await monthRows(previousMonth(month));
+  } catch {
+    // db.byMonth() hỏng (quota, transaction bị abort) thì trước đây màn hình
+    // đứng nguyên ở "Đang tải…" mãi mãi.
+    root.innerHTML = '<p class="sync">Không tải được dữ liệu. Thử lại sau.</p>';
+    return;
+  }
+
   const spent = totalSpent(rows);
-  const prevSpent = totalSpent(prev.transactions);
+  const prevSpent = totalSpent(prevRows);
 
   const width = Math.min(root.clientWidth || 360, 480);
   const days = daysInMonth(month);
