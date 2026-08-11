@@ -39,15 +39,15 @@ function guessCategory_(rawText, categoryNames) {
   var key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
   if (!key || !rawText) return null;
 
-  var url = 'https://generativelanguage.googleapis.com/v1beta/models/'
-    + geminiModel_() + ':generateContent?key=' + encodeURIComponent(key);
-
-  var prompt = 'Phân loại khoản chi tiêu sau vào đúng một danh mục.\n'
-    + 'Câu: "' + rawText + '"\n'
-    + 'Các danh mục hợp lệ: ' + categoryNames.join(', ') + '\n'
-    + 'Chỉ trả về đúng tên danh mục, không giải thích, không dấu câu.';
-
   try {
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/'
+      + geminiModel_() + ':generateContent?key=' + encodeURIComponent(key);
+
+    var prompt = 'Phân loại khoản chi tiêu sau vào đúng một danh mục.\n'
+      + 'Câu: "' + rawText + '"\n'
+      + 'Các danh mục hợp lệ: ' + categoryNames.join(', ') + '\n'
+      + 'Chỉ trả về đúng tên danh mục, không giải thích, không dấu câu.';
+
     var res = UrlFetchApp.fetch(url, {
       method: 'post',
       contentType: 'application/json',
