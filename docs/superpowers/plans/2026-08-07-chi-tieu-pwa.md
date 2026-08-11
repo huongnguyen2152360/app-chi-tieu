@@ -1831,6 +1831,26 @@ describe('push', () => {
     expect(fetchFn).not.toHaveBeenCalled();
     expect(result.ok).toBe(false);
   });
+
+  it('không throw khi db.pending() bị lỗi', async () => {
+    const brokenDb = { pending: () => Promise.reject(new Error('quota exceeded')) };
+    const fetchFn = vi.fn();
+    const result = await createSync({ db: brokenDb, config, fetchFn }).push();
+    expect(result.ok).toBe(false);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('không throw khi db.markSynced() bị lỗi', async () => {
+    const r = record();
+    await db.add(r);
+    const brokenDb = {
+      pending: () => db.pending(),
+      markSynced: () => Promise.reject(new Error('transaction aborted')),
+    };
+    const fetchFn = vi.fn(() => okResponse({ ok: true, saved: [r.id], skipped: [] }));
+    const result = await createSync({ db: brokenDb, config, fetchFn }).push();
+    expect(result.ok).toBe(false);
+  });
 });
 
 describe('pull', () => {
@@ -1868,25 +1888,27 @@ export function createSync({ db, config, fetchFn = globalThis.fetch }) {
       const cfg = config.get();
       if (!cfg) return { pushed: 0, ok: false, error: 'not_configured' };
 
-      const queue = await db.pending();
-      if (queue.length === 0) return { pushed: 0, ok: true };
-
-      const payload = {
-        secret: cfg.secret,
-        transactions: queue.map((r) => ({
-          id: r.id,
-          date: r.date,
-          type: r.type,
-          category: r.category,
-          amount: r.amount,
-          note: r.note,
-          source: r.source,
-          raw: r.raw,
-        })),
-      };
-
-      let body;
+      // Bọc cả thân hàm, không chỉ đoạn gọi fetch: nếu IndexedDB tự nó lỗi
+      // (hết dung lượng, transaction bị huỷ vì tab đang đóng) thì push() vẫn
+      // phải không throw — UI gọi await sync.push() mà không tự bọc try/catch.
       try {
+        const queue = await db.pending();
+        if (queue.length === 0) return { pushed: 0, ok: true };
+
+        const payload = {
+          secret: cfg.secret,
+          transactions: queue.map((r) => ({
+            id: r.id,
+            date: r.date,
+            type: r.type,
+            category: r.category,
+            amount: r.amount,
+            note: r.note,
+            source: r.source,
+            raw: r.raw,
+          })),
+        };
+
         const res = await fetchFn(cfg.url, {
           method: 'POST',
           // text/plain là "simple request" nên trình duyệt không gửi preflight.
@@ -1895,20 +1917,20 @@ export function createSync({ db, config, fetchFn = globalThis.fetch }) {
           body: JSON.stringify(payload),
           redirect: 'follow',
         });
-        body = await res.json();
+        const body = await res.json();
+
+        if (!body.ok) {
+          return { pushed: 0, ok: false, error: body.error || 'server' };
+        }
+
+        // Id bị bỏ qua vì trùng cũng coi như đã nằm trên Sheet — gỡ khỏi hàng
+        // đợi, nếu không nó sẽ được gửi lại mãi mãi.
+        const done = [...(body.saved || []), ...(body.skipped || [])];
+        await db.markSynced(done);
+        return { pushed: done.length, ok: true };
       } catch {
         return { pushed: 0, ok: false, error: 'network' };
       }
-
-      if (!body.ok) {
-        return { pushed: 0, ok: false, error: body.error || 'server' };
-      }
-
-      // Id bị bỏ qua vì trùng cũng coi như đã nằm trên Sheet — gỡ khỏi hàng đợi,
-      // nếu không nó sẽ được gửi lại mãi mãi.
-      const done = [...(body.saved || []), ...(body.skipped || [])];
-      await db.markSynced(done);
-      return { pushed: done.length, ok: true };
     },
 
     async pull(month) {
