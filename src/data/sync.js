@@ -89,6 +89,28 @@ export function createSync({ db, config, fetchFn = globalThis.fetch, storage = g
       }
     },
 
+    async parseImage(base64, mimeType) {
+      const cfg = config.get();
+      if (!cfg) return { ok: false, error: 'not_configured' };
+
+      try {
+        const res = await fetchFn(cfg.url, {
+          method: 'POST',
+          // Cùng lý do với push(): text/plain để tránh preflight OPTIONS mà
+          // Apps Script không xử lý.
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ secret: cfg.secret, action: 'parse_image', image: base64, mimeType }),
+          redirect: 'follow',
+          signal: timeoutSignal(),
+        });
+        const body = await res.json();
+        if (!body.ok) return { ok: false, error: body.error || 'server' };
+        return { ok: true, result: body.result };
+      } catch {
+        return { ok: false, error: 'network' };
+      }
+    },
+
     async pull(month) {
       const cfg = config.get();
       if (!cfg) return { transactions: [], categories: [], ok: false };

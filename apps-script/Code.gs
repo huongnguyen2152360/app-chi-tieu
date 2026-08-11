@@ -81,6 +81,84 @@ function guessCategory_(rawText, categoryNames) {
   }
 }
 
+function parseReceiptImage_(base64, mimeType, categoryNames) {
+  var key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  if (!key) return { ok: false, error: 'gemini_not_configured' };
+
+  try {
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/'
+      + geminiModel_() + ':generateContent?key=' + encodeURIComponent(key);
+
+    var prompt = 'Đây là ảnh chụp màn hình một giao dịch chi tiêu hoặc thu nhập '
+      + '(có thể từ app ngân hàng, Apple Pay, ví điện tử như Momo/ZaloPay, '
+      + 'app gọi xe/đặt đồ ăn như Grab/ShopeeFood, hoặc một biên lai).\n'
+      + 'Đọc thông tin trong ảnh và trả về đúng một object JSON, không kèm giải thích, theo schema:\n'
+      + '{\n'
+      + '  "date": "yyyy-MM-dd nếu đọc được, null nếu không thấy",\n'
+      + '  "amount": số tiền dạng số nguyên VNĐ không có dấu chấm/phẩy (null nếu không đọc được),\n'
+      + '  "type": "Chi" hoặc "Thu",\n'
+      + '  "method": "phương thức thanh toán nhận diện được, ví dụ Apple Pay, Thẻ **1234, Momo, Tiền mặt (null nếu không rõ)",\n'
+      + '  "category": "chọn đúng một trong các tên sau: ' + categoryNames.join(', ') + '",\n'
+      + '  "note": "một câu ngắn tiếng Việt mô tả giao dịch, gồm cả tên đơn vị/app nếu đọc được"\n'
+      + '}';
+
+    var res = UrlFetchApp.fetch(url, {
+      method: 'post',
+      contentType: 'application/json',
+      muteHttpExceptions: true,
+      payload: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: mimeType, data: base64 } }
+          ]
+        }],
+        generationConfig: { temperature: 0, responseMimeType: 'application/json' }
+      })
+    });
+
+    if (res.getResponseCode() !== 200) return { ok: false, error: 'gemini_error' };
+
+    var body = JSON.parse(res.getContentText());
+    var text = body.candidates
+      && body.candidates[0]
+      && body.candidates[0].content
+      && body.candidates[0].content.parts
+      && body.candidates[0].content.parts[0]
+      && body.candidates[0].content.parts[0].text;
+    if (!text) return { ok: false, error: 'gemini_error' };
+
+    var parsed = JSON.parse(text);
+
+    var category = 'Khác';
+    for (var i = 0; i < categoryNames.length; i++) {
+      if (categoryNames[i].toLowerCase() === String(parsed.category || '').toLowerCase()) {
+        category = categoryNames[i];
+        break;
+      }
+    }
+
+    var amount = Number(parsed.amount);
+    if (!isFinite(amount) || amount < 0) amount = null;
+
+    return {
+      ok: true,
+      result: {
+        date: /^\d{4}-\d{2}-\d{2}$/.test(parsed.date) ? parsed.date : null,
+        amount: amount,
+        type: parsed.type === 'Thu' ? 'Thu' : 'Chi',
+        method: parsed.method || null,
+        category: category,
+        note: parsed.note || ''
+      }
+    };
+  } catch (err) {
+    // Mọi lỗi đều gói lại thành một mã lỗi rõ ràng: hết quota, mất mạng,
+    // JSON hỏng — client cần phân biệt được với "chưa cấu hình key".
+    return { ok: false, error: 'gemini_error' };
+  }
+}
+
 function doPost(e) {
   var body;
   try {
@@ -91,6 +169,11 @@ function doPost(e) {
 
   if (!secretOk_(body.secret)) {
     return json_({ ok: false, error: 'unauthorized' });
+  }
+
+  if (body.action === 'parse_image') {
+    var names = readCategories_().map(function (c) { return c.name; });
+    return json_(parseReceiptImage_(body.image, body.mimeType, names));
   }
 
   var incoming = body.transactions || [];

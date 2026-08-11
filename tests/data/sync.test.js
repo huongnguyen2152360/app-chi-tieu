@@ -242,6 +242,59 @@ describe('pull', () => {
   });
 });
 
+describe('parseImage', () => {
+  it('gửi ảnh và trả về kết quả đọc được', async () => {
+    const result = { date: '2026-08-10', amount: 45000, type: 'Chi', method: 'Apple Pay', category: 'Ăn uống', note: 'cà phê' };
+    const fetchFn = vi.fn(() => okResponse({ ok: true, result }));
+
+    const out = await createSync({ db, config, fetchFn }).parseImage('base64data', 'image/jpeg');
+
+    expect(out).toEqual({ ok: true, result });
+  });
+
+  it('gửi Content-Type text/plain và action parse_image', async () => {
+    const fetchFn = vi.fn(() => okResponse({ ok: true, result: {} }));
+
+    await createSync({ db, config, fetchFn }).parseImage('base64data', 'image/jpeg');
+
+    const [url, init] = fetchFn.mock.calls[0];
+    expect(url).toBe('https://example.test/exec');
+    expect(init.headers['Content-Type']).toBe('text/plain;charset=utf-8');
+    const sent = JSON.parse(init.body);
+    expect(sent.action).toBe('parse_image');
+    expect(sent.image).toBe('base64data');
+    expect(sent.mimeType).toBe('image/jpeg');
+    expect(sent.secret).toBe('s3cret');
+  });
+
+  it('trả về lỗi khi chưa cấu hình', async () => {
+    const fetchFn = vi.fn();
+    const emptyConfig = { get: () => null };
+    const out = await createSync({ db, config: emptyConfig, fetchFn }).parseImage('x', 'image/jpeg');
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(out).toEqual({ ok: false, error: 'not_configured' });
+  });
+
+  it('trả về lỗi server nguyên văn (vd: gemini_not_configured)', async () => {
+    const fetchFn = vi.fn(() => okResponse({ ok: false, error: 'gemini_not_configured' }));
+    const out = await createSync({ db, config, fetchFn }).parseImage('x', 'image/jpeg');
+    expect(out).toEqual({ ok: false, error: 'gemini_not_configured' });
+  });
+
+  it('trả về lỗi mạng thay vì ném lỗi', async () => {
+    const fetchFn = vi.fn(() => Promise.reject(new Error('offline')));
+    const out = await createSync({ db, config, fetchFn }).parseImage('x', 'image/jpeg');
+    expect(out).toEqual({ ok: false, error: 'network' });
+  });
+
+  it('gửi kèm signal để không treo vô hạn', async () => {
+    const fetchFn = vi.fn(() => okResponse({ ok: true, result: {} }));
+    await createSync({ db, config, fetchFn }).parseImage('x', 'image/jpeg');
+    const [, init] = fetchFn.mock.calls[0];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
 describe('hết giờ chờ mạng', () => {
   it('push gửi kèm signal để không treo vô hạn', async () => {
     await db.add(record());

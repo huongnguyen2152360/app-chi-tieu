@@ -1,4 +1,4 @@
-const CACHE = 'chitieu-v2';
+const CACHE = 'chitieu-v3';
 
 const SHELL = [
   './',
@@ -29,6 +29,7 @@ const SHELL = [
   './src/ui/app.js',
   './src/ui/setup.js',
   './src/ui/input.js',
+  './src/ui/imageCapture.js',
   './src/ui/dashboard.js',
 ];
 

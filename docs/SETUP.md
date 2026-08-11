@@ -37,9 +37,11 @@ Mở PWA lần đầu, dán vào hai giá trị: URL ứng dụng web và `SHARE
 - **iPhone:** mở bằng Safari → nút Chia sẻ → Thêm vào Màn hình chính.
 - **Android:** mở bằng Chrome → menu → Cài đặt ứng dụng.
 
-## Bật fallback Gemini (tuỳ chọn)
+## Bật Gemini (tuỳ chọn — fallback phân loại + đọc ảnh)
 
-Thêm một Thuộc tính tập lệnh nữa tên `GEMINI_API_KEY`, lấy key miễn phí tại https://aistudio.google.com. Không có key thì app vẫn chạy bình thường, chỉ là câu lạ sẽ rơi vào danh mục "Khác".
+Thêm một Thuộc tính tập lệnh nữa tên `GEMINI_API_KEY`, lấy key miễn phí tại https://aistudio.google.com. Key này dùng cho hai việc: (1) đoán danh mục khi câu gõ không khớp từ khoá nào, (2) nút 📷 trên tab Add — đọc ảnh chụp màn hình (app ngân hàng, Apple Pay, Grab, ShopeeFood…) rồi tự điền ngày/số tiền/danh mục/phương thức thanh toán. Không có key thì app vẫn chạy bình thường: câu lạ rơi vào danh mục "Khác", còn nút 📷 báo lỗi cấu hình khi bấm.
+
+Gemini API có gói miễn phí đủ dùng cho một người dùng cá nhân — không cần thẻ tín dụng để lấy key ở bước trên. Lưu ý: đây là API key riêng, khác với gói ChatGPT Plus/Claude Pro/Gemini Advanced (các gói chat không cấp quyền gọi API).
 
 ## 6. Deploy lên GitHub Pages
 

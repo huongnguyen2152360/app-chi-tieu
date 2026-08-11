@@ -63,8 +63,11 @@ h1 { font-size: 21px; margin: 4px 0 4px; }
    chứa ở đây, không thì tràn ra ngoài card và gây cuộn ngang. */
 .card svg { max-width: 100%; height: auto; display: block; }
 
+.entry-row { display: flex; gap: 8px; align-items: stretch; }
+
 .entry {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: 14px 16px;
   font-size: 18px;
   border: 2px solid var(--grid);
@@ -75,6 +78,21 @@ h1 { font-size: 21px; margin: 4px 0 4px; }
 }
 
 .entry:focus { outline: none; border-color: var(--accent); }
+
+/* Nút chụp/chọn ảnh — cùng chiều cao với ô nhập, vuông để dễ chạm. */
+.btn-photo {
+  flex: 0 0 auto;
+  width: 52px;
+  font-size: 20px;
+  border: 2px solid var(--grid);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color .15s ease;
+}
+
+.btn-photo:hover { border-color: var(--accent); }
 
 .preview {
   display: flex;
