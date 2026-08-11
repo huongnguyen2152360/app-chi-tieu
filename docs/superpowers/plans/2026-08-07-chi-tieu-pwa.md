@@ -1563,6 +1563,8 @@ function readTransactions_(month) {
 
 function readCategories_() {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_CAT);
+  // Chưa chạy setupSheets() hoặc tab bị xoá tay: đừng để doGet vỡ, trả rỗng.
+  if (!sheet) return [];
   var last = sheet.getLastRow();
   if (last < 2) return [];
 
