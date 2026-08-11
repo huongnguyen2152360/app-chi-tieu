@@ -70,6 +70,35 @@ describe('barChart', () => {
     expect(svg).toContain('Khác');
   });
 
+  it('gộp Khác nằm đúng thứ hạng và không tràn khung khi tổng phần đuôi lớn hơn vài mục ở đầu', () => {
+    const dataOverflow = [
+      { label: 'A', value: 12000, icon: '🥇' },
+      { label: 'B', value: 9000, icon: '🥈' },
+      { label: 'C', value: 500, icon: '📦' },
+      { label: 'D', value: 400, icon: '📦' },
+      { label: 'E', value: 300, icon: '📦' },
+      { label: 'F', value: 200, icon: '📦' },
+      { label: 'G', value: 100, icon: '📦' },
+      { label: 'H', value: 1000, icon: '📦' },
+      { label: 'I', value: 1000, icon: '📦' },
+      { label: 'J', value: 1000, icon: '📦' },
+      { label: 'K', value: 1000, icon: '📦' },
+      { label: 'L', value: 1000, icon: '📦' },
+    ];
+    // Tail (H..L) tổng = 5000, lớn hơn C..G (500,400,300,200,100) nhưng
+    // nhỏ hơn A (12000) và B (9000) — Khác phải xếp ở vị trí thứ 3.
+    const svg = barChart({ data: dataOverflow, width: 360 });
+    const labels = [...svg.matchAll(/class="label"[^>]*>([^<]+)</g)].map((m) => m[1]);
+    const widths = [...svg.matchAll(/class="bar"[^>]*width="([\d.]+)"/g)].map((m) => Number(m[1]));
+
+    expect(labels[2]).toContain('Khác');
+    for (let i = 1; i < widths.length; i++) {
+      expect(widths[i]).toBeLessThanOrEqual(widths[i - 1]);
+    }
+    // Không thanh nào rộng hơn thanh lớn nhất (tức không tràn khung vẽ).
+    widths.forEach((w) => expect(w).toBeLessThanOrEqual(widths[0]));
+  });
+
   it('trả về thông báo rỗng khi không có dữ liệu', () => {
     expect(barChart({ data: [], width: 360 })).toContain('Chưa có dữ liệu');
   });

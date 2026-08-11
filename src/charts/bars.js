@@ -21,7 +21,10 @@ function foldTail(data) {
   const head = sorted.slice(0, MAX_BARS - 1);
   const tail = sorted.slice(MAX_BARS - 1);
   const other = tail.reduce((sum, d) => sum + d.value, 0);
-  return [...head, { label: 'Khác', value: other, icon: '📦' }];
+  // Khác có thể lớn hơn một vài mục trong head nếu nhiều danh mục nhỏ cộng
+  // lại vượt mục lớn thứ 7 — sắp lại để bảng luôn giảm dần và max ở
+  // barChart() phản ánh đúng giá trị lớn nhất SAU khi gộp.
+  return [...head, { label: 'Khác', value: other, icon: '📦' }].sort((a, b) => b.value - a.value);
 }
 
 export function barChart({ data, width = 360 }) {
