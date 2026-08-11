@@ -1,5 +1,5 @@
 import { formatVND } from '../format.js';
-import { STATUS, INK } from './palette.js';
+import { STATUS } from './palette.js';
 import { escapeXml } from './bars.js';
 
 const LABELS = {
@@ -37,7 +37,7 @@ export function meter({ label, spent, budget, width = 360 }) {
     `<div class="meter-track" role="progressbar" aria-valuenow="${Math.round(fill)}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeXml(label)}">`,
     `<div class="meter-fill" data-fill="${fill.toFixed(1)}" style="width:${fill.toFixed(1)}%;background:${color}"></div>`,
     `</div>`,
-    `<div class="meter-foot" style="color:${INK.secondary}">${escapeXml(formatVND(spent))} / ${escapeXml(formatVND(budget))}</div>`,
+    `<div class="meter-foot" style="color:var(--ink-2)">${escapeXml(formatVND(spent))} / ${escapeXml(formatVND(budget))}</div>`,
     `</div>`,
   ].join('');
 }

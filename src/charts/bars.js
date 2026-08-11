@@ -1,5 +1,5 @@
 import { formatCompact } from '../format.js';
-import { rampColor, INK } from './palette.js';
+import { rampColor } from './palette.js';
 
 const MAX_BARS = 8;
 const ROW_HEIGHT = 36;
@@ -29,7 +29,7 @@ function foldTail(data) {
 
 export function barChart({ data, width = 360 }) {
   if (!data || data.length === 0) {
-    return `<svg width="${width}" height="60" role="img"><text x="8" y="34" fill="${INK.muted}" font-size="14">Chưa có dữ liệu</text></svg>`;
+    return `<svg width="${width}" height="60" role="img"><text x="8" y="34" fill="var(--muted)" font-size="14">Chưa có dữ liệu</text></svg>`;
   }
 
   const rows = foldTail(data);
@@ -44,10 +44,10 @@ export function barChart({ data, width = 360 }) {
       const barWidth = max > 0 ? Math.max((row.value / max) * plotWidth, 2) : 2;
       const label = escapeXml(`${row.icon ? row.icon + ' ' : ''}${row.label}`.trim());
       return [
-        `<text class="label" x="0" y="${barY + BAR_HEIGHT - 5}" fill="${INK.secondary}" font-size="13">${label}</text>`,
+        `<text class="label" x="0" y="${barY + BAR_HEIGHT - 5}" fill="var(--ink-2)" font-size="13">${label}</text>`,
         // rx=4 bo góc đầu thanh; thanh neo vào cùng một đường gốc bên trái.
         `<rect class="bar" x="${LABEL_WIDTH}" y="${barY}" width="${barWidth.toFixed(1)}" height="${BAR_HEIGHT}" rx="4" fill="${rampColor(row.value, max)}"><title>${label}: ${row.value}</title></rect>`,
-        `<text class="value" x="${LABEL_WIDTH + plotWidth + 6}" y="${barY + BAR_HEIGHT - 5}" fill="${INK.primary}" font-size="13">${escapeXml(formatCompact(row.value))}</text>`,
+        `<text class="value" x="${LABEL_WIDTH + plotWidth + 6}" y="${barY + BAR_HEIGHT - 5}" fill="var(--ink)" font-size="13">${escapeXml(formatCompact(row.value))}</text>`,
       ].join('');
     })
     .join('');

@@ -1,4 +1,4 @@
-import { INK, SEQUENTIAL } from './palette.js';
+import { SEQUENTIAL } from './palette.js';
 
 const PAD = { top: 8, right: 8, bottom: 20, left: 8 };
 
@@ -42,13 +42,13 @@ export function cumulativeChart({
     .join('');
 
   const parts = [
-    `<line class="baseline" x1="${PAD.left}" y1="${PAD.top + plotH}" x2="${PAD.left + plotW}" y2="${PAD.top + plotH}" stroke="${INK.grid}" stroke-width="1"/>`,
+    `<line class="baseline" x1="${PAD.left}" y1="${PAD.top + plotH}" x2="${PAD.left + plotW}" y2="${PAD.top + plotH}" stroke="var(--grid)" stroke-width="1"/>`,
   ];
 
   if (budget && budget > 0) {
     // Đường "nếu tiêu đều theo ngân sách": thẳng từ 0 đến hết ngân sách.
     parts.push(
-      `<path class="budget-line" d="M${x(0).toFixed(1)},${y(0).toFixed(1)}L${x(daysInMonth - 1).toFixed(1)},${y(budget).toFixed(1)}" fill="none" stroke="${INK.muted}" stroke-width="2" stroke-dasharray="4 4"/>`
+      `<path class="budget-line" d="M${x(0).toFixed(1)},${y(0).toFixed(1)}L${x(daysInMonth - 1).toFixed(1)},${y(budget).toFixed(1)}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/>`
     );
   }
 
@@ -59,12 +59,12 @@ export function cumulativeChart({
   // Điểm đánh dấu hôm nay, ≥8px để chạm được trên điện thoại.
   const lastValue = series[visibleDays - 1] || 0;
   parts.push(
-    `<circle class="today-dot" cx="${x(visibleDays - 1).toFixed(1)}" cy="${y(lastValue).toFixed(1)}" r="4" fill="${SEQUENTIAL[4]}" stroke="#FFFFFF" stroke-width="2"/>`
+    `<circle class="today-dot" cx="${x(visibleDays - 1).toFixed(1)}" cy="${y(lastValue).toFixed(1)}" r="4" fill="${SEQUENTIAL[4]}" stroke="var(--surface)" stroke-width="2"/>`
   );
 
   parts.push(
-    `<text x="${PAD.left}" y="${height - 4}" fill="${INK.muted}" font-size="11">ngày 1</text>`,
-    `<text x="${PAD.left + plotW}" y="${height - 4}" fill="${INK.muted}" font-size="11" text-anchor="end">ngày ${daysInMonth}</text>`
+    `<text x="${PAD.left}" y="${height - 4}" fill="var(--muted)" font-size="11">ngày 1</text>`,
+    `<text x="${PAD.left + plotW}" y="${height - 4}" fill="var(--muted)" font-size="11" text-anchor="end">ngày ${daysInMonth}</text>`
   );
 
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">${parts.join('')}</svg>`;
