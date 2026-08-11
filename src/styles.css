@@ -63,6 +63,22 @@ h1 { font-size: 21px; margin: 4px 0 4px; }
    chứa ở đây, không thì tràn ra ngoài card và gây cuộn ngang. */
 .card svg { max-width: 100%; height: auto; display: block; }
 
+/* Nhãn của form (màn Cấu hình lần đầu) — trước đây thiếu display:block ở
+   nhãn đầu tiên (chỉ nhãn thứ hai có inline style), khiến nó nằm chung dòng
+   với ô nhập và bóp méo cả layout. Gom về một rule chung, không lặp lại
+   bằng inline style ở từng nơi nữa. */
+.card label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin: 16px 0 6px;
+}
+
+.card label:first-child { margin-top: 0; }
+
+.card .btn-primary { margin-top: 16px; }
+
 .entry-row { display: flex; gap: 8px; align-items: stretch; }
 
 .entry {

@@ -3,12 +3,12 @@ export function mountSetup(root, { config, onDone }) {
     <h1>First-time setup</h1>
     <p class="hero-sub">Paste in the web app URL and the shared secret. You only need to do this once.</p>
     <div class="card">
-      <label>Web app URL</label>
+      <label for="url">Web app URL</label>
       <input class="entry" id="url" placeholder="https://script.google.com/.../exec" autocapitalize="off" autocorrect="off">
-      <label style="display:block;margin-top:16px">Shared secret</label>
+      <label for="secret">Shared secret</label>
       <input class="entry" id="secret" placeholder="SHARED_SECRET" autocapitalize="off" autocorrect="off">
       <p class="sync" id="err"></p>
-      <button class="btn-primary" id="save" style="margin-top:16px">Save</button>
+      <button class="btn-primary" id="save">Save</button>
     </div>
   `;
 
