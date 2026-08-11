@@ -9,6 +9,8 @@ describe('parseAmount — hậu tố k', () => {
   it('chấp nhận chữ hoa', () => expect(value('cà phê 45K')).toBe(45000));
   it('chấp nhận nghìn viết đầy đủ', () => expect(value('45 nghìn')).toBe(45000));
   it('chấp nhận ngàn', () => expect(value('45 ngàn')).toBe(45000));
+  it('4,5k thành 4.500', () => expect(value('gửi xe 4,5k')).toBe(4500));
+  it('1.234k không bị đọc thành 1234', () => expect(value('mua đồ 1.234k')).toBe(1234000));
 });
 
 describe('parseAmount — hậu tố triệu', () => {
@@ -17,6 +19,9 @@ describe('parseAmount — hậu tố triệu', () => {
   it('1tr25 thành 1.250.000', () => expect(value('điện 1tr25')).toBe(1250000));
   it('chấp nhận triệu viết đầy đủ', () => expect(value('lương 15 triệu')).toBe(15000000));
   it('chấp nhận trieu không dấu', () => expect(value('luong 15 trieu')).toBe(15000000));
+  it('1,5tr thành 1.500.000', () => expect(value('ăn tối 1,5tr')).toBe(1500000));
+  it('2,5 triệu thành 2.500.000', () => expect(value('2,5 triệu')).toBe(2500000));
+  it('1.5tr dùng dấu chấm cũng là thập phân', () => expect(value('ăn tối 1.5tr')).toBe(1500000));
 });
 
 describe('parseAmount — số có dấu ngăn cách', () => {
