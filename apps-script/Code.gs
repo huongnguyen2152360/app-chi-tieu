@@ -29,6 +29,58 @@ function existingIds_() {
   return ids;
 }
 
+function geminiModel_() {
+  var props = PropertiesService.getScriptProperties();
+  // Thay giá trị mặc định bằng tên model đã xác minh ở Step 1.
+  return props.getProperty('GEMINI_MODEL') || 'gemini-2.0-flash';
+}
+
+function guessCategory_(rawText, categoryNames) {
+  var key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  if (!key || !rawText) return null;
+
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/'
+    + geminiModel_() + ':generateContent?key=' + encodeURIComponent(key);
+
+  var prompt = 'Phân loại khoản chi tiêu sau vào đúng một danh mục.\n'
+    + 'Câu: "' + rawText + '"\n'
+    + 'Các danh mục hợp lệ: ' + categoryNames.join(', ') + '\n'
+    + 'Chỉ trả về đúng tên danh mục, không giải thích, không dấu câu.';
+
+  try {
+    var res = UrlFetchApp.fetch(url, {
+      method: 'post',
+      contentType: 'application/json',
+      muteHttpExceptions: true,
+      payload: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0, maxOutputTokens: 20 }
+      })
+    });
+
+    if (res.getResponseCode() !== 200) return null;
+
+    var body = JSON.parse(res.getContentText());
+    var text = body.candidates
+      && body.candidates[0]
+      && body.candidates[0].content
+      && body.candidates[0].content.parts
+      && body.candidates[0].content.parts[0]
+      && body.candidates[0].content.parts[0].text;
+    if (!text) return null;
+
+    var answer = String(text).trim();
+    // Chỉ chấp nhận nếu model trả về đúng một tên có trong danh sách.
+    for (var i = 0; i < categoryNames.length; i++) {
+      if (categoryNames[i].toLowerCase() === answer.toLowerCase()) return categoryNames[i];
+    }
+    return null;
+  } catch (err) {
+    // Mọi lỗi đều nuốt: hết quota, mất mạng, JSON hỏng.
+    return null;
+  }
+}
+
 function doPost(e) {
   var body;
   try {
@@ -55,14 +107,28 @@ function doPost(e) {
     }
     seen[t.id] = true;
     saved.push(t.id);
+
+    var category = t.category;
+    var source = t.source || 'rule';
+
+    // Chỉ hỏi Gemini khi rule đã bó tay. Không có key thì trả null ngay.
+    if (category === 'Khác') {
+      var names = readCategories_().map(function (c) { return c.name; });
+      var guessed = guessCategory_(t.raw, names);
+      if (guessed && guessed !== 'Khác') {
+        category = guessed;
+        source = 'ai';
+      }
+    }
+
     rows.push([
       new Date(),
       t.date,
       t.type,
-      t.category,
+      category,
       Number(t.amount),
       t.note || '',
-      t.source || 'rule',
+      source,
       t.raw || '',
       t.id
     ]);
