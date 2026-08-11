@@ -2894,7 +2894,7 @@ git commit -m "feat(ui): setup screen and expense entry with live preview"
 - [ ] **Step 1: Viết src/ui/dashboard.js**
 
 ```js
-import { barChart } from '../charts/bars.js';
+import { barChart, escapeXml } from '../charts/bars.js';
 import { meter } from '../charts/meter.js';
 import { cumulativeSeries, cumulativeChart } from '../charts/cumulative.js';
 import { formatVND } from '../format.js';
@@ -2991,9 +2991,14 @@ export async function mountDashboard(root, { db, sync, categories, month }) {
         ${rows
           .sort((a, b) => String(b.date).localeCompare(String(a.date)))
           .slice(0, 20)
+          // r.date và r.category đến từ Sheet (qua sync.pull()) — cùng loại dữ
+          // liệu đã phải escapeXml ở picker (Task 12). Không escape thì "&"/
+          // "<" trong một danh mục hay một ô ngày bị sửa tay sẽ phá bảng.
           .map(
             (r) =>
-              `<tr><td style="padding:6px 0;color:var(--ink-2)">${r.date}</td><td>${r.category}</td><td style="text-align:right">${formatVND(r.amount)}</td></tr>`
+              // formatVND(r.amount) không cần escape: Code.gs luôn Number(t.amount)
+              // trước khi ghi, nên kết quả chỉ gồm chữ số, dấu chấm, "đ", "-".
+              `<tr><td style="padding:6px 0;color:var(--ink-2)">${escapeXml(r.date)}</td><td>${escapeXml(r.category)}</td><td style="text-align:right">${formatVND(r.amount)}</td></tr>`
           )
           .join('')}
       </table>
